@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="ir_cron_set_mrp_tentive_delivery_date" model="ir.cron">
+        <field name="name">Schedule Modules for Manufacturing</field>
+        <field name="model_id" ref="model_mrp_schedule"/>
+        <field name="state">code</field>
+        <field name="code">model.cron_schedule_manufacturing_orders()</field>
+        <field name="user_id" ref="base.user_root" />
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="numbercall">-1</field>
+        <field eval="True" name="doall"/>
+    </record>
+     <record id="ir_cron_arrange_mrp_schedules_on_queue_change" model="ir.cron">
+        <field name="name">Rearrange Schedules on Queue Update</field>
+        <field name="model_id" ref="model_sale_order"/>
+        <field name="state">code</field>
+        <field name="code">model.cron_handle_mrp_schedules()</field>
+        <field name="user_id" ref="base.user_root" />
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="numbercall">-1</field>
+        <field eval="True" name="doall"/>
+    </record>
+</odoo>

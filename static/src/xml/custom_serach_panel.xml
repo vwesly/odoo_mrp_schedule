@@ -1,0 +1,38 @@
+<template>
+    <t t-name="Schedule.SearchPanel.Category">
+        <section class="o_search_panel_section o_search_panel_category">
+            <t t-call="SearchPanel.SectionHeader">
+                <t t-set="section" t-value="category"/>
+            </t>
+            <ul class="list-group d-block o_search_panel_field" t-att-data-field-name="category.fieldName">
+                <t t-call="Schedule.SearchPanel.CategoryValues">
+                    <t t-set="values" t-value="category.rootIds"/>
+                </t>
+            </ul>
+            <div t-if="category.limitAttained" class="alert alert-warning">
+                <span>For performance reasons, only 200 values were fetched. Some values might be missing.</span>
+                <span t-if="category.parentField">The values have not been hierarchized.</span>
+            </div>
+        </section>
+    </t>
+
+    <t t-name="Schedule.SearchPanel.CategoryValues">
+        <t t-foreach="values" t-as="valueId">
+            <t t-set="value" t-value="category.values[valueId]"/>
+            <li class="o_search_panel_category_value border-0 list-group-item" t-att-data-id="value.id" t-att-data-category-id="category.id">
+                <header t-att-class="'list-group-item-action' + (value.id === category.activeValueId ? ' active' : '')">
+                    <label t-att-for="value.display_name" class="justify-content-between o_search_panel_label mb0">
+                        <span class="o_search_panel_label_title"><t t-esc="value.display_name"/></span>
+                        <span class="o_search_panel_label_count"></span>
+                        <i t-if="value.childrenIds.length" t-attf-class="fa fa-fw o_toggle_fold {{value.folded ? 'fa-caret-left' : 'fa-caret-down'}}"/>
+                    </label>
+                </header>
+                <ul t-if="!value.folded" class="list-group d-block">
+                    <t t-call="SearchPanel.CategoryValues">
+                        <t t-set="values" t-value="value.childrenIds"/>
+                    </t>
+                </ul>
+            </li>
+        </t>
+    </t>
+</template>

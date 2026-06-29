@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="mrp_production_schdule_form_view" model="ir.ui.view">
+            <field name="name">mrp.production.schedule.form.inherit</field>
+            <field name="model">mrp.production</field>
+            <field name="inherit_id" ref="mrp.mrp_production_form_view" />
+            <field name="arch" type="xml">
+                <xpath expr="//page[3]" position="after">
+                    <page string="Schedules">
+                        <field name="mrp_schedules" widget="section_and_note_one2many" readonly="1">
+                            <tree decoration-danger="delay > 0 and not has_completed" decoration-success="has_completed">
+                                <field name="scheduled_order" string="S.No"/>
+                                <field name="planned_date" string="Planned Date" />
+                                <field name="scheduled_date" string="Scheduled Date"/>
+                                <field name="scheduled_stage"/>
+                                <field name="delay" />
+                                <field name="has_completed" invisible="1" />
+                                <field name="completed_at" />
+                                <button name="button_mrp_schedule_date" type="object" class="fa fa-clock-o btn-warning" string="" groups="mrp.group_mrp_manager,ind_access_extend.group_production_team_admin,ind_access_extend.group_production_operations_manager,mrp.group_mrp_manager" />
+                            </tree>
+                        </field>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

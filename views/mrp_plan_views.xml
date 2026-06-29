@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_mrp_plan_tree" model="ir.ui.view">
+        <field name="name">mrp.plan.tree</field>
+        <field name="model">mrp.plan</field>
+        <field name="arch" type="xml">
+            <tree string="Mrp Plan">
+                <field name="date"/>
+                <field name="planned_count" string="Planned Qty" sum="Total Planned Qty"/>
+                <field name="status"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mrp_plan_form" model="ir.ui.view">
+        <field name="name">mrp.plan.form</field>
+        <field name="model">mrp.plan</field>
+        <field name="arch" type="xml">
+            <form string="Mrp Plan form">
+                <header>
+                    <button class="btn btn-primary" name="action_mark_as_done" string="Mark as Done" type="object" attrs="{'invisible': ['|', ('status', '!=', 'draft'), ('is_past_plan','=', True)]}" />
+                    <button class="btn btn-primary" name="action_approve" string="Approve" type="object" attrs="{'invisible': ['|', ('status', '!=', 'done'), ('is_past_plan','=', True)]}" />
+                    <button name="action_set_to_draft" string="Set to draft" type="object" attrs="{'invisible': ['|', ('status', '==', 'draft'), ('is_past_plan','=', True)]}" />
+                    <field name="status" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="date" attrs="{'readonly': [('status', '!=', 'draft')]}"/>
+                        <field name="is_past_plan" invisible="1"/>
+                    </group>
+                    <notebook>
+                        <page string="Manufacturing Line Items">
+                            <field name="mrp_ids" widget="many2many" options="{'no_quick_create':True,'no_create_edit':True}" domain="[('mrp_queue_no', '>', 0), ('order_id', '!=', False), ('state', 'not in', ['cancel', 'done']), ('type_of_order', '!=', False), ('is_archived', '=', False), ('order_id.active', '=', True), ('order_id.state', 'in', ['sale', 'cancel']), ('order_id.is_archived', '=', False), ('mrp_plan_id', '=', False)]" context="{'dialog_size': 'large'}" attrs="{'readonly': [('status', 'in', ['done', 'approved'])]}">
+                                <tree editable="bottom" default_order="schedule_sequence asc">
+                                    <field name="schedule_sequence" widget="handle"/>
+                                    <field name="mrp_queue_no" readonly="1"/>
+                                    <field name="name"/>
+                                    <field name="dealer_id" readonly="1"/>
+                                    <field name="partner_id" readonly="1"/>
+                                    <field name="product_id" readonly="1"/>
+                                    <field name="sap_code_sale_char" readonly="1"/>
+                                    <field name="description_sale" readonly="1"/>
+                                    <field name="product_qty" widget="integer" sum="0"/>
+                                    <field name="origin" readonly="1"/>
+                                    <field name="sap_sale_no" readonly="1"/>
+                                    <field name="state" readonly="1"/>
+                                    <field name="progress" widget="progressbar" string="Progress"/>
+                                    <field name="is_mrp_state_done" invisible="1"/>
+                                    <field name="fg_credited_date" invisible="1"/>
+                                    <field name="is_wodden_texture" invisible="1"/>
+                                    <field name="date_planned_start" invisible="1"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mrp_plan_filter" model="ir.ui.view">
+        <field name="name">mrp.plan.search</field>
+        <field name="model">mrp.plan</field>
+        <field name="arch" type="xml">
+            <search string="Search Plans">
+                <field name="date"/>
+                <filter string="Today" name="today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="This Week" name="this_week" domain="[('date', '&gt;=', (context_today() - datetime.timedelta(days=context_today().weekday())).strftime('%Y-%m-%d')),
+                                ('date', '&lt;=', (context_today() + datetime.timedelta(days=6-context_today().weekday())).strftime('%Y-%m-%d'))]"/>
+                <filter string="This Month" name="this_month" domain="[('date', '&gt;=', context_today().strftime('%Y-%m-01')),
+                                ('date', '&lt;=', (context_today() + relativedelta(day=31)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+            </search>
+        </field>
+    </record>
+
+    <record id="mrp_plan_action" model="ir.actions.act_window">
+        <field name="name">Perform Manufacturing Plan</field>
+        <field name="res_model">mrp.plan</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_mrp_plan_filter"/>
+        <field name="context">{}</field>
+    </record>
+
+    <!-- <record id="ir_cron_auto_mrp_plan" model="ir.cron">
+      <field name="name">Auto Create MRP Plan (Daily)</field>
+      <field name="model_id" ref="model_mrp_plan"/>
+      <field name="state">code</field>
+      <field name="code">model._cron_auto_create_daily_plan()</field>
+      <field name="active">True</field>
+      <field name="interval_number">1</field>
+      <field name="interval_type">days</field>
+      <field name="numbercall">-1</field>
+      <field name="nextcall">2025-10-09 05:00:00</field>
+    </record>
+
+    <menuitem action="mrp_plan_action" name="Perform Plan" id="menu_mrp_plan_action" parent="ind_sales_mrp.menu_sale_mrp_custome" sequence="2" groups="ind_access_extend.group_production_team_admin,ind_access_extend.group_production_operations_manager,mrp.group_mrp_manager"/> -->
+
+</odoo>

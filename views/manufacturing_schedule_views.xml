@@ -1,0 +1,381 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="assets_backend_inherit_mrp_schedule" inherit_id="web.assets_backend" name="Mrp Schedule backend assets">
+        <xpath expr="script[last()]" position="after">
+            <script type="text/javascript" src="/bhea_mrp_schedule/static/src/js/mrp_schedule.js"/>
+            <script type="text/javascript" src="/bhea_mrp_schedule/static/src/js/mrp_planning.js"/>
+        </xpath>
+        <xpath expr="." position="inside">
+            <link rel="stylesheet" href="/bhea_mrp_schedule/static/src/css/custom.css" />
+        </xpath>
+    </template>
+    <data>
+        <record id="view_mrp_schedule_multi_reschedule" model="ir.ui.view">
+            <field name="name">mrp.schedule.multi.reschedule.form</field>
+            <field name="model">mrp.schedule.multi.reschedule</field>
+            <field name="arch" type="xml">
+                <form string="Reschedule Selected Items">
+                    <p class="text-muted">Select a new date for the selected manufacturing schedules</p>
+                    <group>
+                        <field name="new_scheduled_date"/>
+                        <field name="schedule_ids" invisible="1"/>
+                    </group>
+                    <footer>
+                        <button name="reschedule_selected" string="Reschedule" type="object" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <!-- Bulk mark as done -->
+        <record id="action_bulk_mark_done" model="ir.actions.server">
+            <field name="name">Mark as Done </field>
+            <field name="model_id" ref="model_mrp_schedule"/>
+            <field name="binding_model_id" ref="model_mrp_schedule"/>
+            <field name="binding_view_types">list</field>
+            <field name="state">code</field>
+            <field name="code">
+                records.action_bulk_mark_done()
+            </field>
+            <field name="groups_id" eval="[(4, ref('mrp.group_mrp_manager')),
+            (4, ref('ind_access_extend.group_bending_admin')),
+            (4, ref('ind_access_extend.group_coloring_completed_admin')),
+            (4, ref('ind_access_extend.group_coloring_send_admin')),
+            (4, ref('ind_access_extend.group_coloring_to_be_send_admin')),
+            (4, ref('ind_access_extend.group_cpc_admin')),
+            (4, ref('ind_access_extend.group_design_executive_admin')),
+            (4, ref('ind_access_extend.group_design_head_admin')),
+            (4, ref('ind_access_extend.group_despatch_admin')),
+            (4, ref('ind_access_extend.group_final_assembly_admin')),
+            (4, ref('ind_access_extend.group_finance_account_manager_admin')),
+            (4, ref('ind_access_extend.group_finance_executive_admin')),
+            (4, ref('ind_access_extend.group_finance_head_admin')),
+            (4, ref('ind_access_extend.group_production_team_admin')),
+            (4, ref('ind_access_extend.group_punching_laser_admin')),
+            (4, ref('ind_access_extend.group_purchase_team_admin')),
+            (4, ref('ind_access_extend.group_quality_admin')),
+            (4, ref('ind_access_extend.group_subassembly_admin'))]"/>
+
+        </record>
+
+        <!-- Bulk reschedule -->
+        <record id="action_bulk_reschedule" model="ir.actions.server">
+            <field name="name">Reschedule Selected Items</field>
+            <field name="model_id" ref="model_mrp_schedule"/>
+            <field name="binding_model_id" ref="model_mrp_schedule"/>
+            <field name="binding_view_types">list</field>
+            <field name="state">code</field>
+            <field name="code">
+                action = records.action_bulk_reschedule()
+            </field>
+            <field name="groups_id" eval="[(4, ref('mrp.group_mrp_manager')),
+            (4, ref('ind_access_extend.group_production_team_admin')),
+            (4, ref('ind_access_extend.group_production_operations_manager'))]"/>
+        </record>
+
+        <record id="view_mrp_planning" model="ir.ui.view">
+            <field name="name">mrp.schedule.planningTree</field>
+            <field name="model">mrp.schedule</field>
+            <field name="arch" type="xml">
+                <tree string="Manufacturing Orders" create="0" edit="0" delete="0" decoration-danger="delay > 0 and not has_completed" decoration-success="has_completed" default_order="scheduled_date, scheduled_order" limit="5000" js_class="planning_tree" decoration-bf="has_completed">
+                    <button name="button_mrp_view" type="object" help="View MRP" class="fa fa-eye btn-secondary" string=""/>
+                    <field name="scheduled_order" string="S.No"/>
+                    <field name="queue_no" />
+                    <field name="has_coloring_completed" invisible="1"/>
+                    <field name="scheduled_date" string="Scheduled Date" invisible="1"/>
+                    <field name="mrp_id" string="Manufacturing Line" invisible="1"/>
+                    <field name="mrp_state" string="Current State"/>
+                    <field name="dealer_id"/>
+                    <field name="partner_id"/>
+                    <field name="order_id"/>
+                    <field name="sap_item_code" string="SAP Item Code"/>
+                    <field name="product_id" readonly="1"/>
+                    <field name="quantity" string="Quantity" sum="Total Quantity"/>
+                    <field name="sap_code" string="SAP Code"/>
+                    <field name="planned_date" string="Planned Date" />
+                    <field name="delay" />
+                    <field name="total_amount" string="Total Amount" sum="Total Amount" />
+                    <field name="has_completed" invisible="1"/>
+                    <field name="scheduled_stage" invisible="1"/>
+                    <button name="button_mrp_up" type="object" help="Move Up" class="fa fa-arrow-up btn-epsilon" string="" groups="ind_access_extend.group_production_team_admin,ind_access_extend.group_production_operations_manager,mrp.group_mrp_manager"/>
+                    <button name="button_mrp_down" type="object" help="Move Down" class="fa fa-arrow-down btn-info" string="" groups="ind_access_extend.group_production_team_admin,ind_access_extend.group_production_operations_manager,mrp.group_mrp_manager"/>
+                    <button name="button_mrp_schedule_date" type="object" help="Reschedule" class="fa fa-clock-o btn-warning" string="" groups="ind_access_extend.group_production_team_admin,ind_access_extend.group_production_operations_manager,mrp.group_mrp_manager" />
+                    <button name="button_mrp_override_schedules" type="object" help="Override Schedules" class="fa fa-edit btn-alpha" string="" groups="ind_access_extend.group_production_team_admin,ind_access_extend.group_production_operations_manager,mrp.group_mrp_manager" />
+                </tree>
+            </field>
+        </record>
+        <record id="view_mrp_schedule" model="ir.ui.view">
+            <field name="name">mrp.schedule.tree</field>
+            <field name="model">mrp.schedule</field>
+            <field name="arch" type="xml">
+                <tree string="Manufacturing Orders" create="0" edit="0" delete="0" decoration-danger="delay > 0 and not has_completed" decoration-success="has_completed" default_order="scheduled_date, scheduled_order" limit="5000" js_class="schedule_tree" decoration-bf="has_completed">
+                    <button name="button_mrp_view" type="object" help="View MRP" class="fa fa-eye btn-secondary" string=""/>
+                    <field name="has_completed" invisible="1" />
+                    <field name="scheduled_order" string="S.No"/>
+                    <field name="queue_no" />
+                    <field name="scheduled_date" string="Scheduled Date" invisible="1"/>
+                    <field name="mrp_id" string="Manufacturing Line" invisible="1"/>
+                    <field name="mrp_state" string="Current State"/>
+                    <field name="dealer_id"/>
+                    <field name="has_coloring_completed" invisible="1"/>
+                    <field name="partner_id"/>
+                    <field name="order_id"/>
+                    <field name="sap_item_code" string="SAP Item Code"/>
+                    <field name="product_id" readonly="1"/>
+                    <field name="quantity" string="Quantity" sum="Total Quantity"/>
+                    <field name="sap_code" string="SAP Code"/>
+                    <field name="planned_date" string="Planned Date" />
+                    <field name="has_completed" invisible="1"/>
+                    <field name="delay" />
+                    <field name="is_today" invisible="1" />
+                    <field name ="total_amount" string="Total Amount" sum="Total Amount" />
+                    <field name="scheduled_stage" invisible="1"/>
+                    <button name="button_mrp_done" type="object" help="Mark Done" class="fa fa-check btn-success" string="" attrs="{'invisible': [('is_today', '=', False)]}" groups="ind_access_extend.group_bending_admin,ind_access_extend.group_coloring_completed_admin,ind_access_extend.group_coloring_send_admin,ind_access_extend.group_coloring_to_be_send_admin,ind_access_extend.group_cpc_admin,ind_access_extend.group_design_executive_admin,ind_access_extend.group_design_head_admin,ind_access_extend.group_despatch_admin,ind_access_extend.group_final_assembly_admin,ind_access_extend.group_finance_account_manager_admin,ind_access_extend.group_finance_executive_admin,ind_access_extend.group_finance_head_admin,ind_access_extend.group_production_team_admin,ind_access_extend.group_punching_laser_admin,ind_access_extend.group_purchase_team_admin,ind_access_extend.group_quality_admin,ind_access_extend.group_subassembly_admin,mrp.group_mrp_manager" />
+                    <button name="button_mrp_up" type="object" help="Move Up" class="fa fa-arrow-up btn-epsilon" string="" groups="ind_access_extend.group_bending_admin,ind_access_extend.group_coloring_completed_admin,ind_access_extend.group_coloring_send_admin,ind_access_extend.group_coloring_to_be_send_admin,ind_access_extend.group_cpc_admin,ind_access_extend.group_design_executive_admin,ind_access_extend.group_design_head_admin,ind_access_extend.group_despatch_admin,ind_access_extend.group_final_assembly_admin,ind_access_extend.group_finance_account_manager_admin,ind_access_extend.group_finance_executive_admin,ind_access_extend.group_finance_head_admin,ind_access_extend.group_production_team_admin,ind_access_extend.group_punching_laser_admin,ind_access_extend.group_purchase_team_admin,ind_access_extend.group_quality_admin,ind_access_extend.group_subassembly_admin,mrp.group_mrp_manager"/>
+                    <button name="button_mrp_down" type="object" help="Move Down" class="fa fa-arrow-down btn-info" string="" groups="ind_access_extend.group_bending_admin,ind_access_extend.group_coloring_completed_admin,ind_access_extend.group_coloring_send_admin,ind_access_extend.group_coloring_to_be_send_admin,ind_access_extend.group_cpc_admin,ind_access_extend.group_design_executive_admin,ind_access_extend.group_design_head_admin,ind_access_extend.group_despatch_admin,ind_access_extend.group_final_assembly_admin,ind_access_extend.group_finance_account_manager_admin,ind_access_extend.group_finance_executive_admin,ind_access_extend.group_finance_head_admin,ind_access_extend.group_production_team_admin,ind_access_extend.group_punching_laser_admin,ind_access_extend.group_purchase_team_admin,ind_access_extend.group_quality_admin,ind_access_extend.group_subassembly_admin,mrp.group_mrp_manager" />
+                </tree>
+            </field>
+        </record>
+        <record id="view_mrp_schedule_fg_report" model="ir.ui.view">
+            <field name="name">manufacturing.production.tracker.tree</field>
+            <field name="model">manufacturing.production.tracker</field>
+            <field name="arch" type="xml">
+                <tree string="Today's FG Credited Report" default_order="create_date">
+                    <field name="dealer_id" string="Customer"/>
+                    <field name="sap_item_code" string="SAP Code"/>
+                    <field name="product_id" string="Product Description"/>
+                    <field name="total_quantity" string="Quantity" sum='Total'/>
+                    <field name="total_amount" string="Total Amount" sum='Total'/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="view_mrp_schedule_form" model="ir.ui.view">
+            <field name="name">mrp.schedule.form</field>
+            <field name="model">mrp.schedule</field>
+            <field name="arch" type="xml">
+                <form string="Manufacturing Order" create="false" edit="false">
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="mrp_id" readonly="1"/>
+                            </h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="scheduled_order" />
+                                <field name="dealer_id"/>
+                                <field name="product_id"/>
+                                <field name="order_id"/>
+                                <field name="scheduled_stage"/>
+                            </group>
+                            <group>
+                                <field name="scheduled_date"/>
+                                <field name="partner_id"/>
+                                <field name="sap_item_code"/>
+                                <field name="quantity" string="Quantity"/>
+                            </group>
+                        </group>
+                    </sheet>
+                    <div class="oe_chatter">
+                        <field name="message_follower_ids" widget="mail_followers"/>
+                        <field name="activity_ids" widget="mail_activity"/>
+                        <field name="message_ids" widget="mail_thread"/>
+                    </div>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_mrp_schedule_filter" model="ir.ui.view">
+            <field name="name">mrp.schedule.select</field>
+            <field name="model">mrp.schedule</field>
+            <field name="arch" type="xml">
+                <search string="Search Schedule">
+                    <field name="order_id"/>
+                    <field name="sap_code"/>
+                    <searchpanel>
+                        <field name="scheduled_stage" icon="fa-filter"/>
+                    </searchpanel>
+                </search>
+            </field>
+        </record>
+
+        <record id="view_mrp_planning_filter" model="ir.ui.view">
+            <field name="name">mrp.schedule.select</field>
+            <field name="model">mrp.schedule</field>
+            <field name="arch" type="xml">
+            <search string="Search Schedule">
+                <field name="order_id"/>
+                <field name="sap_code"/>
+                <searchpanel>
+                    <field name="scheduled_stage" icon="fa-filter"/>
+                </searchpanel>
+            </search>
+            </field>
+        </record>
+
+        <record id="update_schedule_date_wizard" model="ir.ui.view">
+            <field name="name">Update Schedule Date</field>
+            <field name="model">mrp.schedule</field>
+            <field name="arch" type="xml">
+                <form string="Choose Date">
+                    <sheet>
+                        <p class="text-muted">Select a new date to reschedule</p>
+                        <group>
+                            <group>
+                                <field name="new_scheduled_date" required="1"/>
+                                <field name="new_scheduled_order" required="1"/>
+                                <field name="scheduled_stage" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="scheduled_date" readonly="1" string="Current Schedule Date"/>
+                                <field name="scheduled_order" readonly="1" string="Current Schedule Order"/>
+                                <field name="delay" invisible="1"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <sheet string="All Schedules">
+                                <field name="all_schedules" readonly="1">
+                                    <tree decoration-danger="delay > 0 and not has_completed" decoration-success="has_completed">
+                                        <field name="scheduled_order" string="S.No"/>
+                                        <field name="planned_date" string="Planned Date" />
+                                        <field name="scheduled_date" string="Scheduled Date"/>
+                                        <field name="scheduled_stage"/>
+                                        <field name="delay" />
+                                        <field name="has_completed" invisible="1" />
+                                        <field name="completed_at" />
+                                    </tree>
+                                </field>
+                            </sheet>
+                        </notebook>
+                    </sheet>
+                    <footer>
+                        <button name="update_scheduled_date" string="Submit" type="object" class="btn-primary"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="mrp_planning_action" model="ir.actions.act_window">
+            <field name="name">Manufacturing Plan</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">mrp.schedule</field>
+            <field name="view_mode">tree,form</field>
+            <field name="view_ids" eval="[(5, 0, 0),
+                          (0, 0, {'view_mode': 'tree', 'view_id': ref('view_mrp_planning')})]"/>
+            <field name="search_view_id" ref="view_mrp_planning_filter" />
+            <field name="context">{"searchpanel_default_scheduled_stage": "design", "is_planning_view": True}</field>
+            <field name="domain">[]</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_empty_folder">
+                    No Modules Scheduled.
+                    <br />
+                </p>
+            </field>
+        </record>
+        <record id="mrp_schedule_action" model="ir.actions.act_window">
+            <field name="name">Manufacturing Schedule</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">mrp.schedule</field>
+            <field name="view_mode">tree,form</field>
+            <field name="view_ids" eval="[(5, 0, 0),
+                                      (0, 0, {'view_mode': 'tree', 'view_id': ref('view_mrp_schedule')})]"/>
+            <field name="search_view_id" ref="view_mrp_schedule_filter" />
+            <field name="context">{"searchpanel_default_scheduled_stage": "design", "is_schedule_view": True}</field>
+            <field name="domain">[]</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_empty_folder">
+                    No Modules Scheduled.
+                    <br />
+                </p>
+            </field>
+        </record>
+
+        <record id="view_mrp_schedule_fg_report_pivot_filter" model="ir.ui.view">
+            <field name="name">manufacturing.production.productivity.report.search</field>
+            <field name="model">manufacturing.production.tracker</field>
+            <field name="priority">1</field>
+            <field name="arch" type="xml">
+                <search string="Search">
+                    <filter string="Today" name="schedule_today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                    <filter string="Tomorrow" name="schedule_tomorrow" domain="[('date', '=',  datetime.datetime.today() + datetime.timedelta(days=1))]"/>
+                    <separator/>
+                    <group expand="0" string="Group By...">
+                        <filter string="Date" name="date" domain="[]" context="{'group_by': 'date'}" help="Scheduled Date by Month"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+
+        <record id="mrp_schedule_action_fg_report" model="ir.actions.act_window">
+            <field name="name">Today's Produtivity</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">manufacturing.production.tracker</field>
+            <field name="view_mode">tree,form</field>
+            <field name="view_ids" eval="[(5, 0, 0),
+                          (0, 0, {'view_mode': 'tree', 'view_id': ref('view_mrp_schedule_fg_report')})]"/>
+            <field name="search_view_id" ref="view_mrp_schedule_fg_report_pivot_filter" />
+            <field name="context">{'search_default_schedule_today':1}</field>
+            <field name="domain">[('state_to', '=', 'done')]</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_empty_folder">
+                    No Modules Found.
+                    <br />
+                </p>
+                <p>
+                </p>
+            </field>
+        </record>
+
+        <record id="view_mrp_schedule_override_form" model="ir.ui.view">
+            <field name="name">mrp.schedule.override.form</field>
+            <field name="model">mrp.schedule.override</field>
+            <field name="arch" type="xml">
+                <form string="Override Schedules">
+                    <sheet>
+                        <p class="text-muted">Select the date and order for the schedules</p>
+                        <group>
+                            <field name="order_id" readonly="1"/>
+                            <field name="mrp_id" readonly="1"/>
+                            <field name="sap_item_code" readonly="1"/>
+                        </group>
+                        <notebook>
+                            <page string="Schedules">
+                                <field name="mrp_schedules" options="{'no_create': True, 'no_create_edit':True}">
+                                    <tree editable="bottom" delete="false" create="false">
+                                        <field name="schedule_id" invisible="1"/>
+                                        <field name="scheduled_stage"/>
+                                        <field name="planned_date"/>
+                                        <field name="scheduled_order" string="Current Schedule Order" readonly="1"/>
+                                        <field name="new_scheduled_order"/>
+                                        <field name="scheduled_date" string="Current Schedule Date" readonly="1"/>
+                                        <field name="new_scheduled_date"/>
+                                    </tree>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <footer>
+                        <button name="submit_override_schedules_wizard" string="Submit" type="object" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_mrp_schedule_override" model="ir.actions.act_window">
+            <field name="name">Override Schedules</field>
+            <field name="res_model">mrp.schedule.override</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+
+        <menuitem action="mrp_schedule_action" name="Schedule" id="menu_mrp_schedule_action" parent="ind_sales_mrp.menu_sale_mrp_custome" sequence="1" groups="ind_access_extend.group_bending_admin,ind_access_extend.group_coloring_completed_admin,ind_access_extend.group_coloring_send_admin,ind_access_extend.group_coloring_to_be_send_admin,ind_access_extend.group_cpc_admin,ind_access_extend.group_design_executive_admin,ind_access_extend.group_design_head_admin,ind_access_extend.group_despatch_admin,ind_access_extend.group_final_assembly_admin,ind_access_extend.group_finance_account_manager_admin,ind_access_extend.group_finance_executive_admin,ind_access_extend.group_finance_head_admin,ind_access_extend.group_production_team_admin,ind_access_extend.group_punching_laser_admin,ind_access_extend.group_purchase_team_admin,ind_access_extend.group_quality_admin,ind_access_extend.group_subassembly_admin,mrp.group_mrp_manager"/>
+        <menuitem action="mrp_planning_action" name="Plan" id="menu_mrp_planning_action" parent="ind_sales_mrp.menu_sale_mrp_custome" sequence="1" groups="ind_access_extend.group_production_team_admin,ind_access_extend.group_production_operations_manager,mrp.group_mrp_manager"/>
+        <menuitem id="menu_sale_order_lines_mrp" name="Approve Customizable Products" parent="ind_sales_mrp.menu_sale_mrp_custome" action="ind_sale_extend.action_sale_order_line_item" sequence="2" groups="mrp.group_mrp_manager,ind_access_extend.group_design_head_admin,ind_access_extend.group_design_executive_admin,ind_access_extend.group_production_team_admin" /> 
+        <menuitem id="menu_order_wise_summary" name="Order Wise Summary"  parent="ind_sale_extend.menu_material_summary" action="ind_mrp_extend.material_req_summary_action" sequence="2"/>
+        <menuitem id="menu_date_wise_summary" name="Date Wise Summary"  parent="ind_sale_extend.menu_material_summary" action="ind_mrp_extend.action_material_requirement_date_summary" sequence="2"/>
+    </data>
+</odoo>
